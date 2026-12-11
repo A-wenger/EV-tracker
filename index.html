@@ -46,6 +46,7 @@ svg{width:100%;height:auto;display:block}
 <div class="two" id="pc" style="display:none"><input id="pf" inputmode="numeric" placeholder="From DD.MM.YYYY" maxlength="10"><input id="pt" inputmode="numeric" placeholder="To DD.MM.YYYY" maxlength="10"></div>
 <div class="sm" id="plab"></div>
 </div>
+<div id="bnr"></div>
 <h2>Summary</h2>
 <div class="grid" id="stats"></div>
 <div class="sm" id="fnote" style="margin-top:6px"></div>
@@ -62,29 +63,30 @@ svg{width:100%;height:auto;display:block}
 <div><label>Minutes</label><input type="number" id="tm" inputmode="numeric" min="0" max="59"></div>
 <div class="full"><label>Provider</label><select id="ps"></select></div>
 <div class="full" id="pod" style="display:none"><input id="po" placeholder="Type provider, e.g. Home"></div>
-<div class="full"><label>Charger type</label><select id="ws"><option value="">– not set –</option><option>22 kW</option><option>300 kW</option><option>400 kW</option><option value="Other">Other</option></select></div>
+<div class="full"><label>Charger type</label><select id="ws"><option value="">– not set –</option><option>22 kW</option><option value="300 kW">⚡ 300 kW</option><option value="400 kW">⚡ 400 kW</option><option value="Other">Other</option></select></div>
 <div class="full" id="wod" style="display:none"><input id="wo" placeholder="Type charger, e.g. 11 kW"></div>
 <button type="submit" class="full" id="sb">Save charge</button>
 <button type="button" class="s full" id="cn" style="display:none">Cancel edit</button>
 </form>
 <h2>Charges by month <span class="sm">(swipe right)</span></h2>
 <div class="card" id="chart"></div>
-<h2>By provider</h2>
-<div class="card" id="prov"></div>
-<div id="tagp"></div>
+<h2>Charges <span class="sm">(tap a row to edit)</span></h2>
+<div class="card" id="list"></div>
 <h2>Petrol comparison</h2>
 <div class="card two">
 <select id="pmode" class="full" style="grid-column:1/3"><option value="period">Selected period</option><option value="month">Each month</option></select>
 <div><label>Petrol price (DKK/litre)</label><input type="number" id="pp" step="0.01" inputmode="decimal" placeholder="e.g. 14"></div>
-<div><label>Petrol car (litres/100 km)</label><input type="number" id="pcn" step="0.1" inputmode="decimal" placeholder="e.g. 7"></div>
+<div><label>Petrol car (km/litre)</label><input type="number" id="pcn" step="0.1" inputmode="decimal" placeholder="e.g. 14"></div>
 <div class="sm full" id="pres" style="grid-column:1/3">Enter both to compare. Uses the km driven in the selected period.</div>
 </div>
-<h2>Charges <span class="sm">(tap a row to edit)</span></h2>
-<div class="card" id="list"></div>
-<h2>Backup</h2>
+<h2>By provider</h2>
+<div class="card" id="prov"></div>
+<div id="tagp"></div>
+<h2 id="bkh">Backup</h2>
 <div class="card two">
 <textarea id="bk" rows="3" class="full" style="grid-column:1/3" placeholder="Your data appears here"></textarea>
-<button class="s" id="cp">Copy data</button><button class="s" id="rs">Restore from box</button>
+<button class="s" id="cp">Copy data</button><button class="s" id="rs">Restore from box</button><button class="s full" id="csv" style="grid-column:1/3">Export CSV (Excel / Sheets)</button>
+<div class="sm full" id="bt" style="grid-column:1/3"></div>
 <div class="sm full" id="bm" style="grid-column:1/3">Copy and save the text somewhere safe. To restore, paste it in the box and tap Restore.</div>
 </div>
 <script>
@@ -138,7 +140,7 @@ s+='<text x="'+L+'" y="'+(H-6)+'" font-size="10" fill="#98a2b3">'+dm(pts[0].d)+'
 return s+'<div class="sm">DKK per kWh, one dot per charge. Dashed lines at 1 and 1.7.</div>'}
 function render(){
 data.sort(function(p,q){return p.d<q.d?-1:p.d>q.d?1:0});
-var r=range(),mode=$("mode").value,MS={};
+var r=range(),mode=$("mode").value,MS={};DK=[];
 $("pm").style.display=mode=="month"?"":"none";$("pc").style.display=mode=="custom"?"":"none";
 $("plab").textContent=mode=="all"?"All charges":mode=="custom"?(pd($("pf").value)?$("pf").value:"start")+" to "+(pd($("pt").value)?$("pt").value:"latest"):dm(r[0])+" to "+dm(r[1].slice(0,8)+pad(new Date(+r[0].slice(0,4),+r[0].slice(5,7),0).getDate()));
 var cost=0,kwh=0,n=0,free=0,km=0,kmC=0,kmK=0,prev=null,prov={},inP=[],pts=[];
@@ -147,17 +149,17 @@ if(ok){inP.push(i);n++;cost+=x.c;if(e)kwh+=e.v;if(x.c==0)free++;
 if(e&&e.v)pts.push({d:x.d,p:x.c/e.v});
 var g=x.p||"Untagged";prov[g]=prov[g]||{c:0,k:0,n:0};prov[g].c+=x.c;prov[g].n++;if(e)prov[g].k+=e.v;
 if(x.o!=null&&prev!=null){km+=x.o-prev;kmC+=x.c;if(e)kmK+=e.v}}
-var mk=x.d.slice(0,7),M=MS[mk]=MS[mk]||{n:0,c:0,k:0,km:0,kc:0,ch:[]};M.n++;M.c+=x.c;if(e)M.k+=e.v;M.ch.push({d:x.d,c:x.c,p:e&&e.v?x.c/e.v:null,k:e?e.v:null,t:e?e.t:null});
-if(x.o!=null&&prev!=null){M.km+=x.o-prev;M.kc+=x.c}
+DK[i]=x.o!=null&&prev!=null?x.o-prev:null;var mk=x.d.slice(0,7),M=MS[mk]=MS[mk]||{n:0,c:0,k:0,km:0,kc:0,kk:0,ch:[]};M.n++;M.c+=x.c;if(e)M.k+=e.v;M.ch.push({d:x.d,c:x.c,p:e&&e.v?x.c/e.v:null,k:e?e.v:null,t:e?e.t:null});
+if(x.o!=null&&prev!=null){M.km+=x.o-prev;M.kc+=x.c;if(e)M.kk+=e.v}
 if(x.o!=null)prev=x.o});
 INP=inP;renderTag();var avg=kwh?cost/kwh:null,ac=avg==null?"":col(avg);
-function card(v,l,c){return '<div class="card"><div class="big '+(c||"")+'">'+v+'</div><div class="lab">'+l+'</div></div>'}
-$("stats").innerHTML=card(f(cost,0)+" DKK","Spent ("+n+" charges)")+card(f(kwh,0)+" kWh","Energy")+
+function card(v,l,c,id){return '<div class="card"'+(id?' id="'+id+'" style="cursor:pointer"':'')+'><div class="big '+(c||"")+'">'+v+'</div><div class="lab">'+l+(id?' · tap ↓':'')+'</div></div>'}
+$("stats").innerHTML=card(f(cost,0)+" DKK","Spent ("+n+" charges)","","spent")+card(f(kwh,0)+" kWh","Energy")+
 card(avg==null?"–":f(avg,2)+" DKK","Avg price per kWh",ac)+card(km?f(kmC/km,2)+" DKK":"–","Cost per km")+
 card(km?f(kmK/km*100,1):"–","kWh per 100 km")+card(f(km,0)+" km","Driven");
 $("fnote").textContent=free?"Average includes "+free+" free charge"+(free>1?"s":"")+", which lowers it.":"";
 var sl=[];
-Object.keys(MS).sort().reverse().forEach(function(m){sl.push('<div class="sl-i">'+mslide(m,MS[m])+'</div>')});
+MKEYS=Object.keys(MS).sort().reverse();MKEYS.forEach(function(m){sl.push('<div class="sl-i">'+mslide(m,MS[m])+'</div>')});
 $("chart").innerHTML='<div id="sl" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory">'+sl.join("")+'</div><div id="dots" style="text-align:center;margin-top:6px">'+sl.map(function(_,i){return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 3px;background:var(--mut);opacity:'+(i?0.3:1)+'"></span>'}).join("")+'</div>';
 if(!sl.length)$("chart").innerHTML='<span class="sm">No charges yet.</span>';
 var pp=parseFloat($("pp").value),pc=parseFloat($("pcn").value),pmo=$("pmode").value;
@@ -165,11 +167,11 @@ if(!(pp>0&&pc>0))$("pres").textContent="Enter both to compare. Uses the km drive
 else if(pmo=="month"){var tk=0,tpe=0,tco=0,h="";
 Object.keys(MS).sort().reverse().forEach(function(m){var v=MS[m];
 if(!v.km){h+='<div class="row"><b>'+mname(m)+'</b><span class="sm">no km data</span></div>';return}
-var pe=v.km/100*pc*pp,dd=pe-v.kc;tk+=v.km;tpe+=pe;tco+=v.kc;
+var pe=v.km/pc*pp,dd=pe-v.kc;tk+=v.km;tpe+=pe;tco+=v.kc;
 h+='<div class="row '+(dd>=0?"g":"r")+'"><div><b>'+mname(m)+'</b><div class="sm">'+f(v.km,0)+' km · petrol '+f(pe,0)+' DKK · EV '+f(v.kc,0)+' DKK</div></div><div style="text-align:right"><b>'+(dd>=0?"+":"-")+f(Math.abs(dd),0)+' DKK</b><div class="sm">'+(dd>=0?"saved":"extra")+'</div></div></div>'});
 var td=tpe-tco;
 $("pres").innerHTML=h+'<div class="row"><div><b>Total</b><div class="sm">'+f(tk,0)+' km · petrol '+f(tpe,0)+' DKK · EV '+f(tco,0)+' DKK</div></div><div style="text-align:right"><b>'+(td>=0?"+":"-")+f(Math.abs(td),0)+' DKK</b><div class="sm">'+(td>=0?"saved":"extra")+'</div></div></div>'}
-else if(km){var pet=km/100*pc*pp,d=pet-kmC;
+else if(km){var pet=km/pc*pp,d=pet-kmC;
 $("pres").innerHTML="A petrol car would have cost <b>"+f(pet,0)+" DKK</b> for "+f(km,0)+" km. You paid <b>"+f(kmC,0)+" DKK</b> in charging for the same distance. "+(d>=0?"You saved <b>"+f(d,0)+" DKK</b>.":"The EV cost <b>"+f(-d,0)+" DKK</b> more.")}
 else $("pres").textContent="No km data in this period.";
 var pk=Object.keys(prov).sort(function(a,b){return prov[b].c-prov[a].c});
@@ -178,9 +180,10 @@ return '<div class="row '+(p==null?"":col(p))+'"'+(g=="Untagged"?' data-tag="1" 
 $("list").innerHTML=inP.length?inP.slice().reverse().map(function(i){var x=data[i],e=kw(x),p=e&&e.v?x.c/e.v:null;
 var tag=e?(e.t=="e"?" (est.)":e.t=="c"?" (calc.)":""):"";
 var chip=x.c==0?'<span class="chip">Free</span>':p!=null?'<span class="chip">'+f(p,2)+' DKK/kWh</span>':"";
+var dk=DK[i],ex=dk!=null?'<div class="sm">'+f(dk,0)+' km since last charge'+(e&&dk>0?' · '+(e.t=="e"?"~":"")+f(e.v/dk*100,1)+' kWh/100 km':'')+'</div>':'';
 var sp=e&&e.t!="e"&&x.t>0?" · avg "+f(e.v/(x.t/60),0)+" kW":"";
 return '<div class="row '+(x.c==0?"g":p!=null?col(p):"")+'" data-e="'+i+'" style="cursor:pointer"><div><b>'+dm(x.d)+'</b> '+(x.a!=null?'<span class="sm">'+x.a+'→'+x.b+'%</span>':'')+
-'<div class="sm">'+(e?f(e.v,1)+' kWh'+tag:'')+(x.o!=null?' · '+f(x.o,0)+' km':'')+(x.p?' · '+esc(x.p):'')+(x.w?' · '+esc(x.w):'')+(x.t>0?' · '+tf(x.t):'')+sp+'</div></div><div style="text-align:right"><b>'+f(x.c,2)+' DKK</b><br>'+chip+' <button class="x" data-i="'+i+'" aria-label="Delete">×</button></div></div>'}).join(""):'<span class="sm">No charges in this period.</span>';
+'<div class="sm">'+(e?f(e.v,1)+' kWh'+tag:'')+(x.o!=null?' · '+f(x.o,0)+' km':'')+(x.p?' · '+esc(x.p):'')+(x.w?' · '+esc(wl(x.w)):'')+(x.t>0?' · '+tf(x.t):'')+sp+'</div>'+ex+'</div><div style="text-align:right"><b>'+f(x.c,2)+' DKK</b><br>'+chip+' <button class="x" data-i="'+i+'" aria-label="Delete">×</button></div></div>'}).join(""):'<span class="sm">No charges in this period.</span>';
 }
 $("ps").innerHTML='<option value="">– not set –</option>'+PROV.map(function(p){return '<option>'+p+'</option>'}).join("")+'<option value="Other">Other</option>';
 function sync(){$("pod").style.display=$("ps").value=="Other"?"":"none";$("wod").style.display=$("ws").value=="Other"?"":"none"}
@@ -204,7 +207,7 @@ INP.forEach(function(i){if(!data[i].p)data[i].p=v});save();render()});
 var MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function mname(m){return MN[+m.slice(5)-1]+" "+m.slice(0,4)}
 function mslide(m,v){var ch=v.ch,n=ch.length,W=320,H=150,B=24,T=16,mx=Math.max.apply(null,ch.map(function(c){return c.c}))||1,gap=(W-16)/n,bw=Math.min(44,gap-8);
-var av=v.k?v.c/v.k:null,o='<div style="margin-bottom:4px"><b>'+mname(m)+'</b><div class="sm">'+f(v.c,0)+' DKK · '+n+' charge'+(n>1?"s":"")+(av!=null?' · avg '+f(av,2)+' DKK/kWh':'')+'</div></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Charges in '+mname(m)+'">';
+var av=v.k?v.c/v.k:null,o='<div style="margin-bottom:4px"><b>'+mname(m)+'</b><div class="sm">'+f(v.c,0)+' DKK · '+n+' charge'+(n>1?"s":"")+(av!=null?' · avg '+f(av,2)+' DKK/kWh':'')+(v.km>0?'<br>'+f(v.km,0)+' km driven · '+f(v.kk/v.km*100,1)+' kWh/100 km':'')+'</div></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Charges in '+mname(m)+'">';
 ch.forEach(function(c,i){var cx=8+gap*i+gap/2,h=(H-T-B)*c.c/mx,y=H-B-h,bh=Math.max(h,2),cl=c.c==0?HEX.g:c.p==null?"#98a2b3":HEX[col(c.p)],tc=cl==HEX.y?"#1a1a1a":"#fff",kt=c.k!=null?(c.t=="e"?"~":"")+f(c.k,0)+" kWh":"";
 o+='<rect x="'+(cx-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="3" fill="'+cl+'"/><text x="'+cx+'" y="'+(y-3)+'" font-size="10" text-anchor="middle" fill="currentColor">'+f(c.c,0)+' DKK</text>';
 if(kt)o+=bh>=24?'<text x="'+cx+'" y="'+(y+13)+'" font-size="9" text-anchor="middle" fill="'+tc+'">'+kt+'</text>':'<text x="'+cx+'" y="'+(y-14)+'" font-size="9" text-anchor="middle" fill="#98a2b3">'+kt+'</text>';
@@ -215,6 +218,22 @@ function pd(v){var m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec((v||"").trim());retu
 function today(){var n=new Date();return n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate())}
 function fmt(el){var d=el.value.replace(/\D/g,"").slice(0,8),o=d;if(d.length>4)o=d.slice(0,2)+"."+d.slice(2,4)+"."+d.slice(4);else if(d.length>2)o=d.slice(0,2)+"."+d.slice(2);el.value=o}
 $("d").addEventListener("input",function(){fmt(this)});
+var MKEYS=[],DK=[];
+function wl(w){var m=/(\d+(?:[.,]\d+)?)/.exec(w||"");return m&&parseFloat(m[1].replace(",","."))>=300?"⚡ "+w:w}
+function bk(){var t=0;try{t=+localStorage.getItem("evb")||0}catch(e){}
+var d=t?Math.floor((Date.now()-t)/86400000):null;
+$("bnr").innerHTML=(d==null||d>=14)?'<div class="card y" id="bnc" style="border-left:4px solid var(--c);cursor:pointer;margin-bottom:8px"><b>'+(d==null?"No backup yet":"Last backup "+d+" days ago")+'</b><div class="sm">Tap to back up your data</div></div>':"";
+$("bt").textContent=t?"Last backup: "+(d==0?"today":d+" day"+(d>1?"s":"")+" ago"):"No backup yet";}
+$("bnr").addEventListener("click",function(){$("bkh").scrollIntoView({behavior:"smooth"})});
+$("stats").addEventListener("click",function(ev){if(!ev.target.closest("#spent"))return;var sl=$("sl"),m=$("mode").value,i=0;
+if(m!="all"&&m!="custom")i=Math.max(0,MKEYS.indexOf(range()[0].slice(0,7)));
+if(sl)sl.scrollLeft=i*sl.clientWidth;$("chart").previousElementSibling.scrollIntoView({behavior:"smooth"})});
+function dc(n){return n==null||n===""?"":String(n).replace(".",",")}
+$("csv").onclick=function(){var rows=[["Date","Odometer km","From %","To %","kWh","kWh source","Total cost DKK","Price DKK/kWh","Provider","Charger","Minutes","Km since last charge"]];
+data.forEach(function(x,i){var e=kw(x);rows.push([dm(x.d),x.o,x.a,x.b,e?dc(e.v.toFixed(2)):"",e?(e.t=="l"?"logged":e.t=="c"?"calculated":"estimated"):"",dc(x.c.toFixed(2)),e&&e.v?dc((x.c/e.v).toFixed(2)):"",x.p,x.w,x.t,DK[i]].map(function(v){return v==null?"":String(v)}))});
+var t=rows.map(function(r){return r.map(function(v){return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(";")}).join("\r\n");
+var b=new Blob(["\ufeff"+t],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="ev-charging-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();
+$("bm").textContent="CSV saved to your downloads."};
 var IDS=["d","o","a","b","k","c","pr"];
 function reset(){editing=null;$("f").reset();$("d").value=dm(today());sync();$("sb").textContent="Save charge";$("cn").style.display="none";$("ft").textContent="Add charge"}
 $("list").addEventListener("click",function(ev){var t=ev.target;
@@ -234,9 +253,9 @@ var h=parseFloat($("th").value)||0,m=parseFloat($("tm").value)||0;if(h||m)x.t=h*
 if(editing!=null)data[editing]=x;else data.push(x);
 save();reset();render()});
 ["mode","pm","pf","pt","pp","pcn","pmode"].forEach(function(id){$(id).addEventListener(id=="pp"||id=="pcn"||id=="pf"||id=="pt"?"input":"change",function(){if(id=="pf"||id=="pt")fmt($(id));
-if(id=="pp"||id=="pcn"){try{localStorage.setItem("evp",JSON.stringify({p:$("pp").value,c:$("pcn").value}))}catch(e){}}render()})});
-try{var pv=JSON.parse(localStorage.getItem("evp")||"{}");$("pp").value=pv.p||"";$("pcn").value=pv.c||""}catch(e){}
-$("cp").onclick=function(){var s=JSON.stringify(data);$("bk").value=s;$("bk").select();
+if(id=="pp"||id=="pcn"){try{localStorage.setItem("evp2",JSON.stringify({p:$("pp").value,c:$("pcn").value}))}catch(e){}}render()})});
+try{var pv=JSON.parse(localStorage.getItem("evp2")||"{}");$("pp").value=pv.p||"";$("pcn").value=pv.c||""}catch(e){}
+$("cp").onclick=function(){var s=JSON.stringify(data);try{localStorage.setItem("evb",Date.now())}catch(e){}bk();$("bk").value=s;$("bk").select();
 try{navigator.clipboard.writeText(s).then(function(){$("bm").textContent="Copied. Save it somewhere safe."},function(){$("bm").textContent="Select the text in the box and copy it."})}catch(e){$("bm").textContent="Select the text in the box and copy it."}};
 $("rs").onclick=function(){var b=this;
 if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Tap again to replace all";return}
@@ -244,7 +263,7 @@ b.dataset.arm="";b.textContent="Restore from box";
 try{var a=JSON.parse($("bk").value);if(!Array.isArray(a)||a.some(function(x){return !x.d||typeof x.c!="number"}))throw 0;
 data=a;save();reset();render();$("bm").textContent="Restored "+a.length+" charges."}catch(e){$("bm").textContent="That text isn’t valid backup data. Nothing was changed."}};
 $("pm").value=ym(new Date().getFullYear(),new Date().getMonth());
-reset();render();
+reset();render();bk();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
 </body>
