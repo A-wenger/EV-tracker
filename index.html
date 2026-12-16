@@ -48,6 +48,7 @@ svg{width:100%;height:auto;display:block}
 <div><label>Current %</label><input id="qa" type="number" inputmode="numeric" min="0" max="100"></div>
 <div><label>Target %</label><input id="qb" type="number" inputmode="numeric" min="0" max="100"></div>
 <div style="display:flex;gap:6px;align-items:flex-end"><button type="button" class="s" id="q80" style="flex:1;padding:10px">80%</button><button type="button" class="s" id="q100" style="flex:1;padding:10px">100%</button></div>
+<div class="full"><label>22 kW charging speed (kW, optional)</label><input id="qs" type="number" step="0.1" inputmode="decimal"></div>
 </div>
 <div id="qr" class="sm" style="margin-top:10px">Enter price, current % and target %.</div>
 </div></div>
@@ -246,16 +247,21 @@ data.forEach(function(x,i){var e=kw(x);rows.push([dm(x.d),x.o,x.a,x.b,e?dc(e.v.t
 var t=rows.map(function(r){return r.map(function(v){return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(";")}).join("\r\n");
 var b=new Blob(["\ufeff"+t],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="ev-charging-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();
 $("bm").textContent="CSV saved to your downloads."};
+function qauto(){var kk=0,h=0,n=0;data.forEach(function(x){var e=kw(x);if(x.w=="22 kW"&&x.t>0&&e&&e.t!="e"){kk+=e.v;h+=x.t/60;n++}});
+return n&&h?{v:kk/h,n:n}:{v:11,n:0}}
+function tline(k){var au=qauto(),u=parseFloat($("qs").value),sp=u>0?u:au.v;$("qs").placeholder=f(au.v,1)+" (auto)";
+return '<div style="margin-top:6px">⏱ At 22 kW: <b style="color:var(--tx)">≈ '+tf(Math.round(k/sp*60))+'</b> at '+f(sp,1)+' kW <span class="sm">('+(u>0?"your input":au.n?"your average, "+au.n+" charge"+(au.n>1?"s":""):"default")+')</span></div>'}
 function qcalc(){var p=parseFloat($("qp").value),a=parseFloat($("qa").value),b=parseFloat($("qb").value),r=$("qr");
 if(!(p>=0)||isNaN(a)||isNaN(b)){r.textContent="Enter price, current % and target %.";return}
 if(b<=a){r.textContent="Target must be higher than current.";return}
 var k=(b-a)/100*FULLK;
-r.innerHTML='<div style="font-size:20px;font-weight:700;color:var(--tx)">≈ '+f(k*p,0)+' DKK</div><div>'+f(k,1)+' kWh from '+a+'% to '+b+'% · <span class="'+col(p)+'"><span class="chip">'+f(p,2)+' DKK/kWh</span></span></div>'}
-["qp","qa","qb"].forEach(function(id){$(id).addEventListener("input",qcalc)});
+r.innerHTML='<div style="font-size:20px;font-weight:700;color:var(--tx)">≈ '+f(k*p,0)+' DKK</div><div>'+f(k,1)+' kWh from '+a+'% to '+b+'% · <span class="'+col(p)+'"><span class="chip">'+f(p,2)+' DKK/kWh</span></span></div>'+tline(k)}
+["qp","qa","qb","qs"].forEach(function(id){$(id).addEventListener("input",qcalc)});
 $("q80").onclick=function(){$("qb").value=80;qcalc()};$("q100").onclick=function(){$("qb").value=100;qcalc()};
 function qshow(open){$("qbody").style.display=open?"":"none";$("qi").textContent=open?"▾":"▸"}
 var qopen=true;try{qopen=localStorage.getItem("evq")!=="0"}catch(e){}
 qshow(qopen);
+$("qs").placeholder=f(qauto().v,1)+" (auto)";
 $("qh").onclick=function(){qopen=!qopen;qshow(qopen);try{localStorage.setItem("evq",qopen?"1":"0")}catch(e){}};
 var IDS=["d","o","a","b","k","c","pr"];
 function reset(){editing=null;$("f").reset();$("d").value=dm(today());sync();$("sb").textContent="Save charge";$("cn").style.display="none";$("ft").textContent="Add charge"}
